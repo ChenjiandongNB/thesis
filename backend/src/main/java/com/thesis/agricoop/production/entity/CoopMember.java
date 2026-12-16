@@ -2,6 +2,7 @@ package com.thesis.agricoop.production.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
@@ -19,6 +20,7 @@ public class CoopMember {
     private String phone;
     private String address;
     private LocalDate joinDate;
+    @TableLogic(value = "1", delval = "0")
     private Integer status;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
