@@ -1,13 +1,15 @@
 package com.thesis.agricoop.production.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.thesis.agricoop.common.Result;
+import com.thesis.agricoop.common.IdValidator;
+import com.thesis.agricoop.production.dto.PlotCreateDTO;
 import com.thesis.agricoop.production.dto.PlotQueryDTO;
-import com.thesis.agricoop.production.entity.CoopMember;
+import com.thesis.agricoop.production.dto.PlotUpdateDTO;
 import com.thesis.agricoop.production.entity.LandPlot;
 import com.thesis.agricoop.production.mapper.PlotMapper;
+import org.springframework.beans.BeanUtils;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -47,5 +49,60 @@ public class PlotService {
                 .le(maxAreaMu != null, LandPlot::getAreaMu, maxAreaMu)
                 .orderByDesc(LandPlot::getId);
         return plotMapper.selectPage(page,wrapper);
+    }
+
+    public LandPlot getPlot(Integer id) {
+        IdValidator.validate(id);
+        LandPlot plot = plotMapper.selectById(id);
+        //判断地块是否存在
+        if(plot == null){
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "该地块不存在"
+            );
+        }
+        return plot;
+    }
+
+    public void addPlot(PlotCreateDTO plotDTO){
+        LandPlot plot = new LandPlot();
+        BeanUtils.copyProperties(plotDTO,plot);
+        try {
+            plotMapper.insert(plot);
+        } catch (DuplicateKeyException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "地块编号已存在"
+            );
+        }
+    }
+
+    public void updatePlot(Integer id, PlotUpdateDTO plotUpdateDTO) {
+        if (plotUpdateDTO.getPlotName() == null
+                && plotUpdateDTO.getLocation() == null
+                && plotUpdateDTO.getAreaMu() == null
+                && plotUpdateDTO.getSoilType() == null
+                && plotUpdateDTO.getRemark() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "请至少填写一个需要修改的字段"
+            );
+        }
+
+        IdValidator.validate(id);
+
+        // 用新对象只提交本次修改的字段，未传的字段保留数据库原值。
+        LandPlot plot = new LandPlot();
+        BeanUtils.copyProperties(plotUpdateDTO, plot);
+        plot.setId(id);
+        int rows = plotMapper.updateById(plot);
+        if (rows == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "该地块不存在");
+        }
+    }
+
+    public void deletePlot(Integer id) {
+        IdValidator.validate(id);
+        int rows = plotMapper.deleteById(id);
+        if (rows == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "该地块不存在");
+        }
     }
 }

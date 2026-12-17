@@ -2,12 +2,14 @@ package com.thesis.agricoop.production.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.thesis.agricoop.common.IdValidator;
 import com.thesis.agricoop.production.dto.MemberCreateDTO;
 import com.thesis.agricoop.production.dto.MemberQueryDTO;
 import com.thesis.agricoop.production.dto.MemberUpdateDTO;
 import com.thesis.agricoop.production.entity.CoopMember;
 import com.thesis.agricoop.production.mapper.MemberMapper;
 import org.springframework.beans.BeanUtils;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -43,16 +45,8 @@ public class MemberService {
 
         return memberMapper.selectPage(page,wrapper);
     }
-    //按id查询人员
-    public CoopMember getMember(Integer id){
-        // 判断传入的参数是否合法
-        if (id == null || id <= 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "社员ID必须大于0"
-            );
-        }
-
-        // 根据ID查询社员
+    public CoopMember getMember(Integer id) {
+        IdValidator.validate(id);
         CoopMember member = memberMapper.selectById(id);
 
         // 判断社员是否存在
@@ -68,16 +62,16 @@ public class MemberService {
     public void addMember(MemberCreateDTO memberDTO){
         CoopMember member = new CoopMember();
         BeanUtils.copyProperties(memberDTO, member);
-        if (memberMapper.countByMemberNo(member.getMemberNo()) > 0) {
+        try {
+            memberMapper.insert(member);
+        } catch (DuplicateKeyException e) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "社员编号已存在"
             );
         }
-        memberMapper.insert(member);
     }
-    //修改人员
-    public void updateMember(Integer id, MemberUpdateDTO memberDto){
-        //
+
+    public void updateMember(Integer id, MemberUpdateDTO memberDto) {
         if (memberDto.getName() == null
                 && memberDto.getAge() == null
                 && memberDto.getPhone() == null
@@ -88,24 +82,23 @@ public class MemberService {
                     HttpStatus.BAD_REQUEST, "请至少填写一个需要修改的字段"
             );
         }
-        // 1. 判断社员是否存在
-        getMember(id);
+        IdValidator.validate(id);
 
-        // 2. 创建新的实体对象
         CoopMember member = new CoopMember();
-
-        // 3. 复制前端传入的数据
         BeanUtils.copyProperties(memberDto, member);
-
-        // 4. 设置需要修改的社员ID
         member.setId(id);
 
-        // 6. 更新数据库
-        memberMapper.updateById(member);
+        int rows = memberMapper.updateById(member);
+        if (rows == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "该社员不存在");
+        }
     }
-    //删除成员
-    public void deleteMember(Integer id){
-        getMember(id);
-        memberMapper.deleteById(id);
+
+    public void deleteMember(Integer id) {
+        IdValidator.validate(id);
+        int rows = memberMapper.deleteById(id);
+        if (rows == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "该社员不存在");
+        }
     }
 }

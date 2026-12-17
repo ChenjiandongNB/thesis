@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.thesis.agricoop.production.mapper.PlantingPlanMapper">
+
+    <select id="selectPlanPage"
+            resultType="com.thesis.agricoop.production.VO.PlantingPlanVO">
+
+        SELECT
+        p.id,
+        p.plan_no,
+        p.plot_id,
+        p.crop_name,
+        p.planned_area_mu,
+        p.start_date,
+        p.end_date,
+        p.status,
+        p.remark,
+        p.create_time,
+        p.update_time,
+        l.plot_name,
+        l.plot_no,
+        l.area_mu AS plotAreaMu,
+        l.soil_type
+        FROM planting_plan p
+        join land_plot l
+        on p.plot_id = l.id
+        <where>
+            <if test="queryDTO.planNo != null and queryDTO.planNo.trim() != ''">
+                AND p.plan_no = #{queryDTO.planNo}
+            </if>
+            <if test="queryDTO.cropName != null and queryDTO.cropName.trim() != ''">
+                AND p.crop_name LIKE CONCAT('%', #{queryDTO.cropName}, '%')
+            </if>
+            <if test="queryDTO.plotId != null ">
+                AND p.plot_id = #{queryDTO.plotId}
+            </if>
+            <if test="queryDTO.status != null">
+                AND p.status = #{queryDTO.status}
+            </if>
+            <if test="queryDTO.minPlannedAreaMu!=null">
+                AND p.planned_area_mu >= #{queryDTO.minPlannedAreaMu}
+            </if>
+            <if test="queryDTO.maxPlannedAreaMu!=null">
+                AND p.planned_area_mu &lt;= #{queryDTO.maxPlannedAreaMu}
+            </if>
+            <if test="queryDTO.startDateFrom!=null">
+                AND p.start_date >= #{queryDTO.startDateFrom}
+            </if>
+            <if test="queryDTO.startDateTo!=null">
+                AND p.start_date &lt;= #{queryDTO.startDateTo}
+            </if>
+            <if test="queryDTO.endDateFrom!=null">
+                AND p.end_date >= #{queryDTO.endDateFrom}
+            </if>
+            <if test="queryDTO.endDateTo!=null">
+                AND p.end_date &lt;= #{queryDTO.endDateTo}
+            </if>
+        </where>
+    </select>
+
+</mapper>
