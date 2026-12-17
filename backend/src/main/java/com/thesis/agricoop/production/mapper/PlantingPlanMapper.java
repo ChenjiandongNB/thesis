@@ -8,10 +8,19 @@ import com.thesis.agricoop.production.entity.PlantingPlan;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDate;
+import java.util.List;
+
 @Mapper
 public interface PlantingPlanMapper extends BaseMapper<PlantingPlan> {
     Page<PlantingPlanVO> selectPlanPage(
             Page<PlantingPlanVO> page,
             @Param("queryDTO") PlanQueryDTO queryDTO
+    );
+
+    List<PlantingPlan> selectConflictingPlans(
+            @Param("plotId") Integer plotId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
     );
 }

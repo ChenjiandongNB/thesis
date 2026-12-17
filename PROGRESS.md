@@ -2,18 +2,18 @@
 
 ## 当前阶段
 
-社员和地块已实现条件分页、按 ID 查询、新增、部分修改和逻辑删除。种植计划已实现 `GET /api/planting-plans` 联表分页，新增请求的 `PlanCreateDTO` 已定义。下一步实现 `POST /api/planting-plans`，再做详情、修改和取消。三张业务表沿用 [Flyway V1](backend/src/main/resources/db/migration/V1__create_production_tables.sql)。
+社员和地块已实现条件分页、按 ID 查询、新增、部分修改和逻辑删除。种植计划已有 `GET /api/planting-plans` 联表分页。`POST /api/planting-plans` 已写到查询可能占地的计划。**新增尚未完成，通过前置校验后会返回“添加成功”，实际不会保存。** 三张业务表沿用 [Flyway V1](backend/src/main/resources/db/migration/V1__create_production_tables.sql)。
 
 前端可在社员、地块和种植计划页面分别切换数据来源。社员默认使用后端，地块和种植计划默认使用浏览器演示数据。联调时把两个页面都切换到后端。[接口约定](docs/api.md)包含待开发接口，实际进度以本页和代码为准。
 
-回家复习时先打开[面试复习笔记](docs/interview-notes.md#独立练习)，独立写一遍新增供应商的思路。对照第 11、12 题复习字段和日期校验，再继续实现种植计划新增。
+下次先打开 [PlantingPlanService.java](backend/src/main/java/com/thesis/agricoop/production/service/PlantingPlanService.java) 的 `addPlan()`，从拿到 `plans` 的下一行继续。先算一天的占用，再检查申请期内的每一天。可对照[面试复习笔记](docs/interview-notes.md#独立练习)复习日期边界。
 
 ## 换电脑后从这里继续
 
 1. 首次使用时从个人 GitHub 私有仓库克隆到独立目录。已有本地仓库时，先核对 `git status -sb`、`git remote -v` 和 `git log -1 --oneline`，保留未提交工作。按 [协作约定](AGENTS.md) 同步后，从最新的 `main` 新建功能分支再开发。
 2. 按 [本地启动说明](README.md#本地启动后端) 配置毕设专用 MySQL 连接。空库由 Flyway 建表。手建库先比对表结构和历史，再按说明完成一次性基线登记。复跑测试，确认健康检查为 `UP` 且 `GET /api/members` 返回社员列表。
 3. 按[前端启动说明](README.frontend.md)，使用 Node.js 20.19 或以上版本在 `frontend` 目录首次运行 `npm.cmd ci`，然后运行 `npm.cmd run dev`。打开 [毕设前端](http://localhost:15173/)，前端把 `/api` 请求转给本机 8081 端口。每台电脑要单独配置数据库和环境变量，浏览器演示数据不会随 Git 同步。
-4. 实现种植计划新增。校验地块可用、计划编号唯一，按起止日期都计入的规则核对每天的占用。待种植和种植中占用面积，已完成和已取消释放面积。用同一块 5 亩地测试，同期先登记 3 亩，再登记 2 亩应成功，再多 0.01 亩应拒绝。日期完全错开时可以重新利用面积。
+4. 完成种植计划新增。起止当天都算占用，每天从零累加。待种植和种植中按日期计入，已经逾期但仍在种植的计划继续占地，同一条计划每天只算一次。任一天超出地块面积就拒绝。全部通过后保存，计划编号重复由唯一索引拦截并返回 HTTP 409。用 5 亩地验证同期先登记 3 亩、再登记 2 亩能成功，再多 0.01 亩应拒绝。另测 5 月占 3 亩、6 月占 4 亩，横跨两个月申请 1 亩可行，申请 2 亩应拒绝。
 5. 用毕设专用 MySQL 和模拟数据联调地块写入、逻辑删除和计划列表。给计划分页补上稳定排序，验证翻页、总条数、`status=0`、日期边界以及 `plannedAreaMu` 与 `plotAreaMu` 的取值。还需验证同一地块并发提交不会超出面积。
 
 ## 方向与验收目标
@@ -31,6 +31,14 @@
 面试和答辩时，每个亮点都要能展示具体问题、处理方案、测试证据和局限。先验证并发下的账实一致性，再谈吞吐量。Redis、消息队列和 AI 助手按实际问题评估，优先保证核心流程可演示。
 
 ## 提交记录
+
+### 2026-12-17  种植计划新增的前置校验与冲突查询
+
+- 新增入口接收 `PlanCreateDTO`，复用 `PlotService.getPlot()` 查询地块，用 `BigDecimal.compareTo()` 判断申请面积是否超过整块地的面积。
+- `selectConflictingPlans` 按地块筛选日期重叠的有效计划及已逾期但仍在种植的计划，只取面积、起止日期和状态。后续不能直接把整张列表的面积相加。
+- 用 MyBatis 加载 Mapper XML，确认结果映射为 `PlantingPlan`，SQL 按 `plotId`、`endDate`、`startDate` 的顺序绑定参数。JDK 17 离线打包成功，Spring 上下文测试 1 个通过。验证时关闭 Flyway，未连接 MySQL。
+- 临时 MockMvc 测试使用模拟 Mapper。列表查询返回 200，面积为零、日期倒置和申请 5.01 亩超过总面积 5 亩均返回 400，地块不存在返回 404。分别申请 3 亩和 5 亩时，均执行了冲突查询并返回 200，但都没有调用插入方法。完成入库后需要查回记录确认保存成功。
+- 每日占用计算、超额拒绝、实际入库、重复编号处理和并发验证仍待完成。
 
 ### 2026-12-17  面试复习笔记与独立练习
 

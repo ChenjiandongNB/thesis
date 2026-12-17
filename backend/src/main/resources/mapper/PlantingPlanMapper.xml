@@ -61,4 +61,21 @@
         </where>
     </select>
 
+    <select id="selectConflictingPlans"
+            resultType="com.thesis.agricoop.production.entity.PlantingPlan">
+        <!-- TODO 在 CDATA 中编写种植计划冲突查询 -->
+        <![CDATA[
+        select
+        p.planned_area_mu,
+        p.start_date,
+        p.end_date,
+        p.status
+        from planting_plan p
+        where p.plot_id = #{plotId}
+        and (p.status IN (0, 1)
+        and p.start_date <= #{endDate}
+        and p.end_date >= #{startDate}
+        or (p.status = 1 and end_Date < CURDATE()))
+        ]]>
+    </select>
 </mapper>
