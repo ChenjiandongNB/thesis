@@ -32,10 +32,9 @@ public class PlotController {
         return Result.success("新增成功",null);
     }
     @PutMapping("/{id}")
-    public Result<Void> updatePlot(@PathVariable Integer id,
+    public Result<LandPlot> updatePlot(@PathVariable Integer id,
                                    @Valid @RequestBody PlotUpdateDTO plotDTO){
-        plotService.updatePlot(id,plotDTO);
-        return Result.success("修改成功",null);
+        return Result.success("修改成功",plotService.updatePlot(id,plotDTO));
     }
     @DeleteMapping("/{id}")
     public Result<Void> deletePlot(@PathVariable Integer id){

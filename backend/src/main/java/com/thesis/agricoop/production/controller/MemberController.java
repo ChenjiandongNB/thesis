@@ -38,11 +38,9 @@ public class MemberController {
         return Result.success("添加成功",null);
     }
     @PutMapping("/{id}")
-    public Result<Void> updateMember(@PathVariable Integer id,
+    public Result<CoopMember> updateMember(@PathVariable Integer id,
                                @Valid @RequestBody MemberUpdateDTO memberDTO) {
-
-        memberService.updateMember(id, memberDTO);
-        return Result.success("修改成功",null);
+        return Result.success("修改成功",memberService.updateMember(id, memberDTO));
     }
     @DeleteMapping("/{id}")
     public Result<Void> deleteMember(@PathVariable Integer id){

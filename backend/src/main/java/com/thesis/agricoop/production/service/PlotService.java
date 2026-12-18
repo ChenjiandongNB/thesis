@@ -75,7 +75,7 @@ public class PlotService {
         }
     }
 
-    public void updatePlot(Integer id, PlotUpdateDTO plotUpdateDTO) {
+    public LandPlot updatePlot(Integer id, PlotUpdateDTO plotUpdateDTO) {
         if (plotUpdateDTO.getPlotName() == null
                 && plotUpdateDTO.getLocation() == null
                 && plotUpdateDTO.getAreaMu() == null
@@ -96,6 +96,7 @@ public class PlotService {
         if (rows == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "该地块不存在");
         }
+        return getPlot(id);
     }
 
     public void deletePlot(Integer id) {

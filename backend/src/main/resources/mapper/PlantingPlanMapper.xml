@@ -77,5 +77,40 @@
         and p.end_date >= #{startDate}
         or (p.status = 1 and end_Date < CURDATE()))
         ]]>
+        <if test="excludePlanId != null">
+            AND p.id != #{excludePlanId}
+        </if>
     </select>
+
+    <select id="selectPlanById"
+            resultType="com.thesis.agricoop.production.VO.PlantingPlanVO">
+        <!-- TODO 联查种植计划和地块，按种植计划 ID 查询详情 -->
+        select
+        p.id,
+        p.plan_no,
+        p.plot_id,
+        p.crop_name,
+        p.planned_area_mu,
+        p.start_date,
+        p.end_date,
+        p.status,
+        p.remark,
+        p.create_time,
+        p.update_time,
+        l.plot_name,
+        l.plot_no,
+        l.area_mu AS plotAreaMu,
+        l.soil_type
+        from planting_plan p
+        join land_plot l
+        on p.plot_id = l.id
+        where p.id = #{id}
+    </select>
+    <update id="cancelPlan">
+        update
+        planting_plan p
+        set p.status = 3
+        where p.id = #{id}
+        and status in(0,1)
+    </update>
 </mapper>

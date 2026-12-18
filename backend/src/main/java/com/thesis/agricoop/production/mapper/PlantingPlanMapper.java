@@ -21,6 +21,10 @@ public interface PlantingPlanMapper extends BaseMapper<PlantingPlan> {
     List<PlantingPlan> selectConflictingPlans(
             @Param("plotId") Integer plotId,
             @Param("startDate") LocalDate startDate,
-            @Param("endDate") LocalDate endDate
+            @Param("endDate") LocalDate endDate,
+            @Param("excludePlanId") Integer excludePlanId
     );
+    PlantingPlanVO selectPlanById(@Param("id")Integer id);
+
+    int cancelPlan(@Param("id") Integer id);
 }

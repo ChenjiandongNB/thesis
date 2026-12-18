@@ -71,7 +71,7 @@ public class MemberService {
         }
     }
 
-    public void updateMember(Integer id, MemberUpdateDTO memberDto) {
+    public CoopMember updateMember(Integer id, MemberUpdateDTO memberDto) {
         if (memberDto.getName() == null
                 && memberDto.getAge() == null
                 && memberDto.getPhone() == null
@@ -92,6 +92,7 @@ public class MemberService {
         if (rows == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "该社员不存在");
         }
+        return getMember(id);
     }
 
     public void deleteMember(Integer id) {

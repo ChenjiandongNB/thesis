@@ -1,11 +1,6 @@
 package com.thesis.agricoop.production.dto;
 
-import jakarta.validation.constraints.AssertTrue;
-import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -31,6 +26,7 @@ public class PlanCreateDTO {
     private BigDecimal plannedAreaMu;
 
     @NotNull(message = "开始日期不能为空")
+    @FutureOrPresent(message = "开始日期不能早于今天")
     private LocalDate startDate;
 
     @NotNull(message = "结束日期不能为空")
